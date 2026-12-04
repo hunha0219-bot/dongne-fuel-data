@@ -1,0 +1,30 @@
+name: Daily fuel prices
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 22,2,7 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: daily-fuel
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.58.0
+      - run: python import_fuel.py
+      - name: Publish validated prices
+        run: |
+          git add fuel-prices.json
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "Update daily fuel prices"
+            git push
+          fi
